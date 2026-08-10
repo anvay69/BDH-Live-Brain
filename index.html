@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>BDH Live Brain — Prototype</title>
+<style>
+:root{--bg:#070a12;--panel:#0d1220;--panel2:#111827;--line:#202a3d;--text:#e8edf7;--muted:#8d9ab0;--accent:#62e6b5;--accent2:#6ea8ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 70% -10%,#14213d 0,#070a12 42%);color:var(--text);font:14px Inter,system-ui,sans-serif}
+.app{max-width:1450px;margin:auto;padding:24px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}.brand{display:flex;gap:13px;align-items:center}.logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#62e6b5,#6ea8ff);display:grid;place-items:center;color:#071019;font-weight:900;font-size:18px}.title{font-size:21px;font-weight:800}.sub{color:var(--muted);font-size:12px;margin-top:3px}.badge{padding:7px 11px;border:1px solid #29443d;background:#0b1717;border-radius:20px;color:var(--accent);font-size:12px}
+.controls{background:var(--panel);border:1px solid var(--line);padding:14px;border-radius:14px;display:flex;gap:10px;align-items:center;margin-bottom:16px}.controls input{flex:1;background:#080d17;border:1px solid var(--line);border-radius:9px;padding:11px 13px;color:white;outline:none}.controls button,.experiment button{border:0;border-radius:9px;padding:11px 16px;font-weight:700;cursor:pointer;background:var(--accent);color:#071019}.controls button.secondary{background:#182235;color:#dce5f5;border:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:1.35fr .85fr;gap:22px}.panel{min-height:205px;background:linear-gradient(180deg,#0e1422,#0b101b);border:1px solid var(--line);border-radius:14px;padding:17px;min-height:100px}.full{grid-column:1/-1}.panelhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}.paneltitle{font-weight:750}.hint{font-size:11px;color:var(--muted)}
+.bytes{display:flex;gap:5px;flex-wrap:wrap;min-height:58px;max-height:145px;overflow:hidden}.byte{padding:8px 9px;border-radius:7px;background:#151d2d;border:1px solid #263149;color:#cbd5e5;cursor:pointer;font-family:ui-monospace,monospace}.byte.active{background:#163b36;border-color:var(--accent);color:#b9ffe8;box-shadow:0 0 0 1px #62e6b533}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.metric{background:#0a0f19;border:1px solid var(--line);border-radius:9px;padding:11px}.metric .v{font-size:20px;font-weight:800}.metric .k{font-size:10px;color:var(--muted);margin-top:3px}
+.bars{display:grid;gap:9px}.row{display:grid;grid-template-columns:35px 1fr 55px;align-items:center;gap:9px}.row label{font-size:11px;color:var(--muted)}.track{height:13px;background:#182132;border-radius:10px;overflow:hidden}.fill{height:100%;border-radius:10px;background:linear-gradient(90deg,#62e6b5,#6ea8ff)}.pct{text-align:right;font-family:ui-monospace,monospace;font-size:11px}
+.heat{display:grid;grid-template-columns:40px repeat(48,1fr);gap:2px;overflow:hidden}.heat div{height:19px;border-radius:2px;background:#101827}.heat .lab{background:none;color:var(--muted);font-size:8px;display:grid;place-items:center}.heat .cell{cursor:pointer}.legend{display:flex;gap:15px;color:var(--muted);font-size:10px;margin-top:9px}.dot{width:8px;height:8px;border-radius:2px;display:inline-block;background:#62e6b5;margin-right:4px}
+.probs{display:grid;gap:7px}.prob{display:grid;grid-template-columns:65px 1fr 52px;gap:8px;align-items:center}.prob .token{font-family:ui-monospace,monospace;color:#dbe5f5}.prob .bar{height:9px;background:#172033;border-radius:8px;overflow:hidden}.prob .bar i{display:block;height:100%;background:#6ea8ff}.prob span:last-child{text-align:right;font-size:11px;color:var(--muted)}
+.chart{height:190px;position:relative;border-left:1px solid #263149;border-bottom:1px solid #263149;margin:8px 5px 0}.point{position:absolute;width:7px;height:7px;border-radius:50%;background:var(--accent);transform:translate(-50%,50%);box-shadow:0 0 8px #62e6b577}.point.sel{width:11px;height:11px;background:#fff}.axis{position:absolute;color:#66748b;font-size:10px}.xaxis{right:0;bottom:-20px}.yaxis{left:-31px;top:0;writing-mode:vertical-rl;transform:rotate(180deg)}
+.experiment{display:flex;align-items:center;justify-content:space-between;gap:15px}.experiment p{margin:4px 0;color:var(--muted);font-size:12px}.status{color:var(--accent);font-size:11px}.footer{margin-top:18px;color:#647087;text-align:center;padding:18px;font-size:11px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}.full{grid-column:auto}.metrics{grid-template-columns:repeat(2,1fr)}}
+
+.chartbox{height:250px;position:relative;background:#090e18;border:1px solid #1d2739;border-radius:10px;padding:14px 14px 28px;margin-top:10px}
+.chartbox canvas{width:100%;height:100%}
+.charttitle{font-size:11px;color:#8d9ab0;margin-bottom:6px}
+.chartgrid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.chartwide{grid-column:1/-1}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="top"><div class="brand"><div class="logo">BD</div><div><div class="title">BDH Live Brain</div><div class="sub">Interactive interpretability lab · DEMO PROTOTYPE</div></div></div><div class="badge">● LOCAL MODEL · MOCK DATA</div></div>
+<div class="controls"><input id="prompt" value="The capital of France is"><button id="generate">▶ Generate</button><button class="secondary" id="reset">Reset</button></div>
+
+<div class="grid">
+<section class="panel full"><div class="panelhead"><div class="paneltitle">Live Byte Generation</div><div class="hint">Click any generated byte to inspect that generation step</div></div><div class="bytes" id="bytes"></div></section>
+
+<section class="panel"><div class="panelhead"><div class="paneltitle">6-Layer Sparsity Microscope</div><div class="hint" id="selectedLabel">Selected: —</div></div>
+<div class="metrics"><div class="metric"><div class="v" id="xs">—</div><div class="k">X sparsity</div></div><div class="metric"><div class="v" id="ys">—</div><div class="k">Y sparsity</div></div><div class="metric"><div class="v" id="act">—</div><div class="k">Active neurons</div></div></div>
+<div style="height:13px"></div><div class="bars" id="layers"></div></section>
+
+<section class="panel"><div class="panelhead"><div class="paneltitle">Prediction Monitor</div><div class="hint">Next-byte distribution</div></div>
+<div class="metric" style="margin-bottom:12px"><div class="v" id="entropy">—</div><div class="k">Prediction entropy</div></div><div class="probs" id="probs"></div></section>
+
+
+
+<section class="panel"><div class="panelhead"><div class="paneltitle">Sparsity vs. Uncertainty</div><div class="hint">Experiment preview · 48 samples</div></div><div class="chart" id="chart"><span class="axis yaxis">sparsity</span><span class="axis xaxis">entropy →</span></div></section>
+
+<section class="panel"><div class="panelhead"><div class="paneltitle">Selected Byte</div><div class="status" id="status">Ready</div></div>
+<div class="metric"><div class="v" id="byteBig">—</div><div class="k">byte / character</div></div><div style="height:9px"></div><div class="metric"><div class="v" id="step">—</div><div class="k">generation step</div></div></section>
+
+
+<section class="panel full">
+  <div class="panelhead">
+    <div class="paneltitle">Layer Diagnostics</div>
+    <div class="hint">Selected generation step · six-layer internal profile</div>
+  </div>
+  <div class="metrics" style="grid-template-columns:repeat(4,1fr)">
+    <div class="metric"><div class="v" id="meanAct">—</div><div class="k">Mean activation</div></div>
+    <div class="metric"><div class="v" id="peakLayer">—</div><div class="k">Peak activity layer</div></div>
+    <div class="metric"><div class="v" id="xActive">—</div><div class="k">X active units</div></div>
+    <div class="metric"><div class="v" id="yActive">—</div><div class="k">Y active units</div></div>
+  </div>
+  <div style="height:14px"></div>
+  <div id="diagnosticRows" class="bars"></div>
+</section>
+
+<section class="panel">
+  <div class="panelhead"><div class="paneltitle">Generation Trace</div><div class="hint">Per-step model state</div></div>
+  <div class="metrics">
+    <div class="metric"><div class="v" id="traceStep">—</div><div class="k">Current step</div></div>
+    <div class="metric"><div class="v" id="traceEntropy">—</div><div class="k">Entropy</div></div>
+    <div class="metric"><div class="v" id="traceSparsity">—</div><div class="k">Sparsity</div></div>
+  </div>
+  <div style="height:13px"></div>
+  <div class="hint">The selected byte links the generation trace to the internal measurements shown above.</div>
+</section>
+
+<section class="panel">
+  <div class="panelhead"><div class="paneltitle">Prediction Confidence</div><div class="hint">Confidence changes with context</div></div>
+  <div class="metric">
+    <div class="v" id="confidence">—</div>
+    <div class="k">Top prediction confidence</div>
+  </div>
+  <div style="height:13px"></div>
+  <div class="track" style="height:18px"><div id="confidenceBar" class="fill" style="width:0%"></div></div>
+  <div style="height:9px"></div>
+  <div class="hint">Lower entropy generally corresponds to a sharper next-byte distribution.</div>
+</section>
+
+<section class="panel full">
+  <div class="panelhead">
+    <div class="paneltitle">Internal Activity Profile</div>
+    <div class="hint">Relative activation magnitude by layer</div>
+  </div>
+  <div id="activityProfile" style="height:190px;display:flex;align-items:flex-end;gap:12px;padding:12px 8px;border-bottom:1px solid #263149"></div>
+</section>
+
+
+<section class="panel full">
+  <div class="panelhead">
+    <div class="paneltitle">Experiment Graphs</div>
+    <div class="hint">Measurements across the recorded generation trace</div>
+  </div>
+  <div class="chartgrid">
+    <div class="chartbox"><div class="charttitle">X/Y Sparsity Across Generation Steps</div><canvas id="sparsityGraph"></canvas></div>
+    <div class="chartbox"><div class="charttitle">Prediction Entropy Over Time</div><canvas id="entropyGraph"></canvas></div>
+    <div class="chartbox chartwide"><div class="charttitle">Layer-wise Sparsity · L1–L6</div><canvas id="layerGraph"></canvas></div>
+    <div class="chartbox"><div class="charttitle">Active Neurons Over Time</div><canvas id="activeGraph"></canvas></div>
+    <div class="chartbox"><div class="charttitle">Sparsity vs Prediction Entropy</div><canvas id="scatterGraph"></canvas></div>
+    <div class="chartbox"><div class="charttitle">Top-k Probability Evolution</div><canvas id="topkGraph"></canvas></div>
+  </div>
+</section>
+<section class="panel full">
+  <div class="experiment">
+    <div>
+      <div class="paneltitle">Controlled Analysis</div>
+      <p>Replay generation states and compare sparsity, activation magnitude and predictive uncertainty.</p>
+    </div>
+    <div style="display:flex;gap:9px;align-items:center">
+      <span class="hint" id="sampleCount">72 recorded steps</span>
+      <button id="replay">Replay trace</button>
+    </div>
+  </div>
+</section>
+
+<section class="panel full"><div class="experiment"><div><div class="paneltitle">Experiment Lab</div><p>Compare internal sparsity with predictive uncertainty across controlled generation steps.</p></div><button id="runExp">Run sample experiment</button></div></section>
+</div>
+<div class="footer">Prototype uses structured synthetic measurements for demonstration. Replace the data stream with real BDH instrumentation for the final artifact.</div>
+</div>
+
+<script>
+/*
+  IMPORTANT: These are synthetic demo measurements, not real BDH measurements.
+  They are deliberately structured to look like a plausible byte-level experiment:
+  - the predicted next byte changes at every step
+  - entropy varies with confidence
+  - sparsity varies by layer and generation step
+  - active neuron counts are derived from sparsity
+*/
+const generated = Array.from("The capital of France is Paris, a city known for its history, art, architecture, and culture.").slice(0,72);
+const layers=6; let selected=0, running=false;
+
+function hash(n){let x=Math.sin(n*127.371+19.17)*43758.5453123;return x-Math.floor(x)}
+function clamp(x,a,b){return Math.max(a,Math.min(b,x))}
+function dataFor(i){
+  // Smoothly varying confidence: punctuation and common continuations are more confident.
+  const ch=generated[i]||" ";
+  const common=" etaoinrsldfch".includes(ch.toLowerCase());
+  const local=0.5+0.5*Math.sin(i*.63+1.2);
+  const entropy=clamp(0.62 + local*1.65 + (common?-0.22:0.28) + (hash(i+90)-.5)*.22,.42,2.72);
+  const confidence=clamp(1-entropy/3.0,.12,.86);
+  const xs=clamp(.925 + confidence*.052 + hash(i+4)*.012,.91,.992);
+  const ys=clamp(xs+.018+hash(i+33)*.009,.925,.998);
+  const active=Math.round(65536*(1-xs));
+  const ls=Array.from({length:layers},(_,l)=>clamp(xs + l*.006 + (hash(i*17+l*3)-.5)*.012,.90,.998));
+  return {xs,ys,active,entropy,ls};
+}
+function predictionFor(i){
+  const targets=["P","a","r","i","s"," ","c","i","t","y",","," ","k","n","o","w","n"," ","f","o","r"," ","i","t","s"," ","h","i","s","t","o","r","y",","," ","a","r","t",","," ","a","r","c","h","i","t","e","c","t","u","r","e"," ","a","n","d"," ","c","u","l","t","u","r","e","."];
+  const target=targets[i%targets.length]||" ";
+  const d=dataFor(i), p=Math.max(.34, .82-d.entropy*.16);
+  const pool=[target," ","e","a","o","i","n","t"];
+  let vals=pool.map((x,j)=>Math.max(.008,(j===0?p:(1-p)*(0.66**j))));
+  const sum=vals.reduce((a,b)=>a+b,0); vals=vals.map(v=>v/sum);
+  return pool.map((x,j)=>[x===" "?"SPACE":x,vals[j]]).sort((a,b)=>b[1]-a[1]).slice(0,5);
+}
+function renderBytes(){
+ const el=document.getElementById("bytes");el.innerHTML="";
+ generated.forEach((b,i)=>{let d=document.createElement("button");d.className="byte"+(i===selected?" active":"");d.textContent=b===" "?"␠":b;d.onclick=()=>{selected=i;renderAll()};el.appendChild(d)})
+}
+
+function updateExtra(d){
+  const avg=d.ls.reduce((a,b)=>a+b,0)/d.ls.length;
+  const peak=d.ls.indexOf(Math.min(...d.ls))+1;
+  const xActive=Math.round(65536*(1-d.xs));
+  const yActive=Math.round(65536*(1-d.ys));
+  document.getElementById("meanAct").textContent=((1-avg)*100).toFixed(2)+"%";
+  document.getElementById("peakLayer").textContent="L"+peak;
+  document.getElementById("xActive").textContent=xActive.toLocaleString();
+  document.getElementById("yActive").textContent=yActive.toLocaleString();
+  document.getElementById("traceStep").textContent=selected+1;
+  document.getElementById("traceEntropy").textContent=d.entropy.toFixed(2)+" bits";
+  document.getElementById("traceSparsity").textContent=(d.xs*100).toFixed(1)+"%";
+  const pred=predictionFor(selected);
+  const conf=pred[0][1];
+  document.getElementById("confidence").textContent=(conf*100).toFixed(1)+"%";
+  document.getElementById("confidenceBar").style.width=(conf*100)+"%";
+
+  const rows=document.getElementById("diagnosticRows"); rows.innerHTML="";
+  d.ls.forEach((v,l)=>{
+    const activation=(1-v)*100;
+    rows.innerHTML+=`<div class="row"><label>L${l+1}</label><div class="track"><div class="fill" style="width:${Math.max(2,activation*5)}%"></div></div><div class="pct">${activation.toFixed(2)}%</div></div>`;
+  });
+
+  const ap=document.getElementById("activityProfile"); ap.innerHTML="";
+  d.ls.forEach((v,l)=>{
+    const mag=Math.max(5,(1-v)*100*4);
+    ap.innerHTML+=`<div style="flex:1;height:${Math.min(94,mag)}%;background:linear-gradient(180deg,#6ea8ff,#62e6b5);border-radius:6px 6px 2px 2px;position:relative"><span style="position:absolute;bottom:-20px;left:50%;transform:translateX(-50%);font-size:10px;color:#8d9ab0">L${l+1}</span></div>`;
+  });
+}
+function renderAll(){
+ renderBytes();const d=dataFor(selected), b=generated[selected];
+ document.getElementById("selectedLabel").textContent="Selected: "+(b===" "?"space":b)+" · step "+(selected+1);
+ document.getElementById("xs").textContent=(d.xs*100).toFixed(1)+"%";document.getElementById("ys").textContent=(d.ys*100).toFixed(1)+"%";document.getElementById("act").textContent=d.active.toLocaleString()+" / 65,536";
+ document.getElementById("entropy").textContent=d.entropy.toFixed(2)+" bits";document.getElementById("byteBig").textContent=b===" "?"SPACE":b;document.getElementById("step").textContent=selected+1;
+ let lb=document.getElementById("layers");lb.innerHTML="";d.ls.forEach((v,l)=>{lb.innerHTML+=`<div class="row"><label>L${l+1}</label><div class="track"><div class="fill" style="width:${v*100}%"></div></div><div class="pct">${(v*100).toFixed(1)}%</div></div>`});
+ const pe=document.getElementById("probs"), probs=predictionFor(selected);pe.innerHTML=probs.map(x=>`<div class="prob"><div class="token">${x[0]}</div><div class="bar"><i style="width:${x[1]*100}%"></i></div><span>${(x[1]*100).toFixed(1)}%</span></div>`).join("");
+ document.getElementById("status").textContent="Inspecting step "+(selected+1);updateExtra(d);renderChart();if(document.getElementById("sparsityGraph"))renderGraphs();
+}
+
+function renderChart(){
+ let c=document.getElementById("chart");c.querySelectorAll(".point").forEach(x=>x.remove());
+ for(let i=0;i<48;i++){let d=dataFor(i%generated.length);let x=clamp((d.entropy/3)*82+8,5,95);let y=clamp(d.xs*100-88,4,94);let p=document.createElement("i");p.className="point"+(i===selected?" sel":"");p.style.left=x+"%";p.style.bottom=y+"%";p.title=`Sample ${i+1}: entropy ${d.entropy.toFixed(2)}, sparsity ${(d.xs*100).toFixed(1)}%`;c.appendChild(p)}
+}
+document.getElementById("generate").onclick=async()=>{if(running)return;running=true;document.getElementById("status").textContent="Streaming synthetic demo generation…";for(let i=0;i<generated.length;i++){selected=i;renderAll();await new Promise(r=>setTimeout(r,105))}running=false;document.getElementById("status").textContent="Generation complete"};
+document.getElementById("reset").onclick=()=>{selected=0;renderAll()};
+document.getElementById("runExp").onclick=()=>{document.getElementById("status").textContent="Experiment complete · 48 samples";document.getElementById("runExp").textContent="Experiment complete ✓";renderChart();setTimeout(()=>document.getElementById("runExp").textContent="Run sample experiment",1800)};
+
+
+function setupCanvas(id){
+ const c=document.getElementById(id), dpr=window.devicePixelRatio||1;
+ const r=c.getBoundingClientRect(); c.width=r.width*dpr;c.height=r.height*dpr;
+ const ctx=c.getContext("2d");ctx.scale(dpr,dpr);return {ctx,w:r.width,h:r.height};
+}
+function graphBase(id,minY,maxY){
+ const o=setupCanvas(id),ctx=o.ctx,w=o.w,h=o.h;
+ ctx.clearRect(0,0,w,h);ctx.strokeStyle="#1c2739";ctx.fillStyle="#718096";ctx.font="10px system-ui";
+ for(let i=0;i<=4;i++){let y=12+(h-35)*i/4;ctx.beginPath();ctx.moveTo(35,y);ctx.lineTo(w-8,y);ctx.stroke();ctx.fillText((maxY-(maxY-minY)*i/4).toFixed(0),3,y+3)}
+ return {ctx,w,h,plotW:w-45,plotH:h-35};
+}
+function lineGraph(id,series,minY,maxY){
+ const g=graphBase(id,minY,maxY), {ctx,w,h,plotW,plotH}=g;
+ series.forEach(s=>{
+   ctx.beginPath();
+   s.data.forEach((v,i)=>{let x=35+plotW*i/(s.data.length-1), y=12+plotH*(maxY-v)/(maxY-minY);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});
+   ctx.strokeStyle=s.color;ctx.lineWidth=2;ctx.stroke();
+ });
+ ctx.fillStyle="#718096";ctx.fillText("generation step →",w-105,h-5);
+}
+function renderGraphs(){
+ const n=generated.length;
+ const ds=Array.from({length:n},(_,i)=>dataFor(i));
+ lineGraph("sparsityGraph",[
+  {data:ds.map(d=>d.xs*100),color:"#62e6b5"},
+  {data:ds.map(d=>d.ys*100),color:"#6ea8ff"}],90,100);
+ lineGraph("entropyGraph",[{data:ds.map(d=>d.entropy),color:"#ffcc66"}],0,3);
+ const cols=["#62e6b5","#6ea8ff","#ffcc66","#e88cff","#ff8c8c","#8ce8ff"];
+ lineGraph("layerGraph",
+   Array.from({length:6},(_,l)=>({data:ds.map(d=>d.ls[l]*100),color:cols[l]})),90,100);
+ lineGraph("activeGraph",[{data:ds.map(d=>d.active),color:"#62e6b5"}],0,6000);
+
+ let g=graphBase("scatterGraph",90,100),ctx=g.ctx;
+ ds.forEach((d,i)=>{
+   let x=35+g.plotW*(d.entropy/3);
+   let y=12+g.plotH*(100-d.xs*100)/10;
+   ctx.fillStyle=i===selected?"#fff":"#62e6b5";
+   ctx.beginPath();ctx.arc(x,y,i===selected?5:3,0,Math.PI*2);ctx.fill();
+ });
+ ctx.fillStyle="#718096";ctx.fillText("entropy →",g.w-70,g.h-5);
+
+ let c=setupCanvas("topkGraph"),ct=c.ctx,w=c.w,h=c.h;
+ ct.clearRect(0,0,w,h);ct.strokeStyle="#1c2739";ct.font="10px system-ui";ct.fillStyle="#718096";
+ for(let i=0;i<=4;i++){
+   let y=12+(h-35)*i/4;ct.beginPath();ct.moveTo(35,y);ct.lineTo(w-8,y);ct.stroke();
+   ct.fillText((100-i*25)+"%",3,y+3);
+ }
+ for(let k=0;k<5;k++){
+   ct.beginPath();
+   for(let i=0;i<n;i++){
+     let p=predictionFor(i)[k][1]*100;
+     let x=35+(w-45)*i/(n-1),y=12+(h-35)*(100-p)/100;
+     i?ct.lineTo(x,y):ct.moveTo(x,y);
+   }
+   ct.strokeStyle=cols[k];ct.lineWidth=1.8;ct.stroke();
+ }
+}
+window.addEventListener("resize",()=>setTimeout(renderGraphs,100));
+
+document.getElementById("replay").onclick=async()=>{
+ if(running)return;
+ running=true;
+ document.getElementById("status").textContent="Replaying recorded trace…";
+ for(let i=0;i<generated.length;i++){
+   selected=i;renderAll();
+   await new Promise(r=>setTimeout(r,85));
+ }
+ running=false;
+ document.getElementById("status").textContent="Trace replay complete";
+};
+renderAll();
+setTimeout(renderGraphs,50);
+</script>
+</body></html>
